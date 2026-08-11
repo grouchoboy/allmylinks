@@ -10,6 +10,7 @@ func (app Application) Routes() http.Handler {
 
 	mux.HandleFunc("/", app.Home)
 	mux.HandleFunc("GET /login", app.Login)
+	mux.HandleFunc("POST /login", app.LoginPost)
 
 	return mux
 
