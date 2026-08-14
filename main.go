@@ -10,10 +10,18 @@ import (
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
-	app := web.Application{Logger: logger}
+	tmplCache, err := web.NewTemplateCache()
+	if err != nil {
+		logger.Error(err.Error())
+		os.Exit(1)
+	}
+
+	app := web.Application{
+		Logger:        logger,
+		TemplateCache: tmplCache}
 
 	logger.Info("server running on port 8080")
-	err := http.ListenAndServe(":8080", app.Routes())
+	err = http.ListenAndServe(":8080", app.Routes())
 	if err != nil {
 		logger.Error(err.Error())
 		os.Exit(1)

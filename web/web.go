@@ -1,6 +1,8 @@
 package web
 
 import (
+	"bytes"
+	"fmt"
 	"html/template"
 	"log/slog"
 	"net/http"
@@ -9,22 +11,33 @@ import (
 )
 
 type Application struct {
-	Logger *slog.Logger
+	Logger        *slog.Logger
+	TemplateCache map[string]*template.Template
 }
 
-func (app Application) Home(w http.ResponseWriter, r *http.Request) {
-	tmpl, err := template.ParseFiles("./templates/base.html", "./templates/home.html")
+func (app Application) render(w http.ResponseWriter, r *http.Request, status int, page string, data TemplateData) {
+	tmpl, ok := app.TemplateCache[page]
+	if !ok {
+		err := fmt.Errorf("the template %s does not exists", page)
+		app.Logger.Error(err.Error())
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	buf := new(bytes.Buffer)
+	err := tmpl.ExecuteTemplate(buf, "base", data)
 	if err != nil {
 		app.Logger.Error(err.Error())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	err = tmpl.ExecuteTemplate(w, "base", nil)
-	if err != nil {
-		app.Logger.Error(err.Error())
-		http.Error(w, "internal server error", http.StatusInternalServerError)
-	}
+	w.WriteHeader(status)
+	buf.WriteTo(w)
+}
+
+func (app Application) Home(w http.ResponseWriter, r *http.Request) {
+	app.render(w, r, http.StatusOK, "home.html", TemplateData{})
 }
 
 type TemplateData struct {
@@ -38,23 +51,10 @@ type UserLoginForm struct {
 }
 
 func (app Application) Login(w http.ResponseWriter, r *http.Request) {
-	tmpl, err := template.ParseFiles("./templates/base.html", "./templates/login.html")
-	if err != nil {
-		app.Logger.Error(err.Error())
-		http.Error(w, "internal server error", http.StatusInternalServerError)
-		return
-	}
-
 	data := TemplateData{
 		Form: UserLoginForm{},
 	}
-
-	err = tmpl.ExecuteTemplate(w, "base", data)
-	if err != nil {
-		app.Logger.Error(err.Error())
-		http.Error(w, "internal server error", http.StatusInternalServerError)
-	}
-
+	app.render(w, r, http.StatusOK, "login.html", data)
 }
 
 func (app Application) LoginPost(w http.ResponseWriter, r *http.Request) {
