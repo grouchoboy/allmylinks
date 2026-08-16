@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/go-playground/form/v4"
+	"github.com/justinas/nosurf"
 )
 
 type Application struct {
@@ -41,7 +42,14 @@ func (app Application) Home(w http.ResponseWriter, r *http.Request) {
 }
 
 type TemplateData struct {
-	Form any
+	Form  any
+	Token string
+}
+
+func NewTemplateData(r *http.Request) TemplateData {
+	return TemplateData{
+		Token: nosurf.Token(r),
+	}
 }
 
 type UserLoginForm struct {
@@ -51,9 +59,8 @@ type UserLoginForm struct {
 }
 
 func (app Application) Login(w http.ResponseWriter, r *http.Request) {
-	data := TemplateData{
-		Form: UserLoginForm{},
-	}
+	data := NewTemplateData(r)
+	data.Form = UserLoginForm{}
 	app.render(w, r, http.StatusOK, "login.html", data)
 }
 
@@ -69,7 +76,11 @@ func (app Application) LoginPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	app.Logger.Info("received", "loginForm", loginForm)
+	if !loginForm.Valid() {
+		data := NewTemplateData(r)
+		data.Form = loginForm
+		app.render(w, r, http.StatusUnprocessableEntity, "login.html", data)
+	}
 
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }

@@ -5,7 +5,7 @@ import "net/http"
 func (app Application) Routes() http.Handler {
 
 	dynamic := func(fn func(http.ResponseWriter, *http.Request)) http.Handler {
-		return app.recoverPanic(commonHeaders(app.logRequest(http.HandlerFunc(fn))))
+		return app.recoverPanic(commonHeaders(app.logRequest(preventCSRF(http.HandlerFunc(fn)))))
 	}
 
 	mux := http.NewServeMux()

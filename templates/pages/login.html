@@ -1,6 +1,7 @@
 {{define "main"}}
 <section class="login-form">
 	<form action="/login" method="POST" novalidate>
+		<input type="hidden" name="csrf_token" value="{{.Token}}">
 
 		<div>
 			<label for="login-name">Email:</label>
