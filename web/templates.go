@@ -2,8 +2,22 @@ package web
 
 import (
 	"html/template"
+	"net/http"
 	"path/filepath"
+
+	"github.com/justinas/nosurf"
 )
+
+type TemplateData struct {
+	Form  any
+	Token string
+}
+
+func NewTemplateData(r *http.Request) TemplateData {
+	return TemplateData{
+		Token: nosurf.Token(r),
+	}
+}
 
 func NewTemplateCache() (map[string]*template.Template, error) {
 	cache := map[string]*template.Template{}

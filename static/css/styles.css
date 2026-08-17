@@ -33,6 +33,7 @@ ul, ol {
 :root {
 	--background-color: #f8fafc;
 	--text-color: #334155;
+	--error-text-color: #b94a48;
 }
 
 body {
@@ -62,3 +63,6 @@ header h1 {
 	max-width: 300px;
 }
 
+.error {
+  color: var(--error-text-color);
+}

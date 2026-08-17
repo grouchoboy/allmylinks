@@ -1,14 +1,12 @@
 package web
 
 import (
+	"allmylinks/internal/validator"
 	"bytes"
 	"fmt"
 	"html/template"
 	"log/slog"
 	"net/http"
-
-	"github.com/go-playground/form/v4"
-	"github.com/justinas/nosurf"
 )
 
 type Application struct {
@@ -41,21 +39,10 @@ func (app Application) Home(w http.ResponseWriter, r *http.Request) {
 	app.render(w, r, http.StatusOK, "home.html", TemplateData{})
 }
 
-type TemplateData struct {
-	Form  any
-	Token string
-}
-
-func NewTemplateData(r *http.Request) TemplateData {
-	return TemplateData{
-		Token: nosurf.Token(r),
-	}
-}
-
 type UserLoginForm struct {
-	Email     string `form:"email"`
-	Password  string `form:"password"`
-	Validator `form:"-"`
+	Email               string `form:"email"`
+	Password            string `form:"password"`
+	validator.Validator `form:"-"`
 }
 
 func (app Application) Login(w http.ResponseWriter, r *http.Request) {
@@ -66,15 +53,24 @@ func (app Application) Login(w http.ResponseWriter, r *http.Request) {
 
 func (app Application) LoginPost(w http.ResponseWriter, r *http.Request) {
 	var loginForm UserLoginForm
-	r.ParseForm()
-
-	decoder := form.NewDecoder()
-	err := decoder.Decode(&loginForm, r.PostForm)
+	err := r.ParseForm()
 	if err != nil {
-		app.Logger.Error(err.Error())
-		http.Error(w, "bad request", http.StatusBadRequest)
+		app.clientError(w, http.StatusBadRequest)
 		return
 	}
+
+	// decoder := form.NewDecoder()
+	// err = decoder.Decode(&loginForm, r.PostForm)
+	// if err != nil {
+	// 	app.clientError(w, http.StatusBadRequest)
+	// 	return
+	// }
+
+	loginForm.Email = r.PostFormValue("email")
+	loginForm.Password = r.PostFormValue("password")
+
+	loginForm.CheckField(validator.NotBlank(loginForm.Email), "email", "email must not be blank")
+	loginForm.CheckField(validator.NotBlank(loginForm.Password), "password", "password must not be blank")
 
 	if !loginForm.Valid() {
 		data := NewTemplateData(r)
@@ -82,5 +78,5 @@ func (app Application) LoginPost(w http.ResponseWriter, r *http.Request) {
 		app.render(w, r, http.StatusUnprocessableEntity, "login.html", data)
 	}
 
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	http.Redirect(w, r, "/home", http.StatusSeeOther)
 }

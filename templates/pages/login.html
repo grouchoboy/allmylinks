@@ -3,13 +3,25 @@
 	<form action="/login" method="POST" novalidate>
 		<input type="hidden" name="csrf_token" value="{{.Token}}">
 
+
+		{{range .Form.NonFieldErrors}}
+			<div class="error">{{.}}</div>	
+		{{end}}
+
+
 		<div>
 			<label for="login-name">Email:</label>
+			{{with .Form.FieldErrors.email}}
+				<label class="error">{{.}}</label>
+			{{end}}
 			<input id="login-name" type="text" name="email" value="{{.Form.Email}}">
 		</div>
 
 		<div>
 			<label for="login-password">Password:</label>
+			{{with .Form.FieldErrors.password}}
+				<label class="error">{{.}}</label>
+			{{end}}
 			<input id="login-password" type="password" name="password">
 		</div>
 		<div>
