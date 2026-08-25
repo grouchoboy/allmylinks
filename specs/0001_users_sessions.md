@@ -12,15 +12,29 @@ This specification outlines the implementation of user authentication and sessio
 
 ## 1. Dependencies & Database Connection
 
-<!-- note: give a brief code snippet to create the db -->
+- **Database Extension**: `github.com/jmoiron/sqlx` for database interactions and struct scanning.
 - **SQLite Driver**: `modernc.org/sqlite` (pure Go, CGO-free).
 - **Session Manager**: `github.com/alexedwards/scs/v2` with `github.com/alexedwards/scs/sqlite3store`.
 - **Initialization**:
-  - Open a `*sql.DB` connection pool in `main.go`.
+  - Open a `*sqlx.DB` connection pool in `main.go`:
+    ```go
+    // file:app.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)
+    func openDB(dsn string) (*sqlx.DB, error) {
+        db, err := sqlx.Open("sqlite", dsn)
+        if err != nil {
+            return nil, err
+        }
+        if err = db.Ping(); err != nil {
+            db.Close()
+            return nil, err
+        }
+        return db, nil
+    }
+    ```
   - Initialize `scs.SessionManager`:
-    - Set `sessionManager.Store = sqlite3store.New(db)`.
+    - Set `sessionManager.Store = sqlite3store.New(db.DB)`.
     - Configure lifetime (e.g. 12 hours) and cookie attributes (`HttpOnly`, `SameSite=Lax`, `Secure`).
-  - Attach `DB` and `SessionManager` to `web.Application`.
+  - Attach `DB` (`*sqlx.DB`) and `SessionManager` to `web.Application`.
 
 ---
 
@@ -95,15 +109,16 @@ To enable testing without implementing a registration flow in this phase:
 
 - [ ] **Dependencies**:
   - [ ] Add `modernc.org/sqlite`
+  - [ ] Add `github.com/jmoiron/sqlx`
   - [ ] Add `github.com/alexedwards/scs/v2` and `github.com/alexedwards/scs/sqlite3store`
   - [ ] Add `golang.org/x/crypto/bcrypt`
 - [ ] **Database & Models**:
-  - [ ] Create SQLite connection initializer with WAL mode & foreign keys enabled.
+  - [ ] Create SQLite connection initializer (`*sqlx.DB`) with WAL mode & foreign keys enabled.
   - [ ] Initialize `users` and `sessions` tables on startup.
   - [ ] Seed default test user if `users` table is empty (`admin@example.com` / `password123`).
-  - [ ] Implement `UserModel` with `Authenticate(email, password)` and `Get(id)` methods.
+  - [ ] Implement `UserModel` with `Authenticate(email, password)` and `Get(id)` methods using `sqlx`.
 - [ ] **Application & Session Setup**:
-  - [ ] Initialize `scs.SessionManager` with `sqlite3store` in `main.go`.
+  - [ ] Initialize `scs.SessionManager` with `sqlite3store.New(db.DB)` in `main.go`.
   - [ ] Update `web.Application` struct to hold `SessionManager` and `UserModel`.
 - [ ] **Middleware & Context**:
   - [ ] Add `sessionManager.LoadAndSave` to the dynamic middleware chain.
