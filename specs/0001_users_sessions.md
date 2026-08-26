@@ -12,15 +12,15 @@ This specification outlines the implementation of user authentication and sessio
 
 ## 1. Dependencies & Database Connection
 
-- **Database Extension**: `github.com/jmoiron/sqlx` for database interactions and struct scanning.
-- **SQLite Driver**: `modernc.org/sqlite` (pure Go, CGO-free).
-- **Session Manager**: `github.com/alexedwards/scs/v2` with `github.com/alexedwards/scs/sqlite3store`.
+- **Database Scanning**: `github.com/georgysavva/scany/v2` (`sqlscan`) for scanning database rows into Go structs with standard `database/sql`.
+- **SQLite Driver**: `modernc.org/sqlite` (pure Go, CGO-free, registered driver name `"sqlite"`).
+- **Session Manager**: `github.com/alexedwards/scs/v2` with `github.com/alexedwards/scs/sqlite3store` (compatible with `modernc.org/sqlite` via standard `*sql.DB`; no CGO or `mattn/go-sqlite3` required).
 - **Initialization**:
-  - Open a `*sqlx.DB` connection pool in `main.go`:
+  - Open a `*sql.DB` connection pool in `main.go`:
     ```go
     // file:app.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)
-    func openDB(dsn string) (*sqlx.DB, error) {
-        db, err := sqlx.Open("sqlite", dsn)
+    func openDB(dsn string) (*sql.DB, error) {
+        db, err := sql.Open("sqlite", dsn)
         if err != nil {
             return nil, err
         }
@@ -32,9 +32,9 @@ This specification outlines the implementation of user authentication and sessio
     }
     ```
   - Initialize `scs.SessionManager`:
-    - Set `sessionManager.Store = sqlite3store.New(db.DB)`.
+    - Set `sessionManager.Store = sqlite3store.New(db)`.
     - Configure lifetime (e.g. 12 hours) and cookie attributes (`HttpOnly`, `SameSite=Lax`, `Secure`).
-  - Attach `DB` (`*sqlx.DB`) and `SessionManager` to `web.Application`.
+  - Attach `DB` (`*sql.DB`) and `SessionManager` to `web.Application`.
 
 ---
 
@@ -109,16 +109,16 @@ To enable testing without implementing a registration flow in this phase:
 
 - [ ] **Dependencies**:
   - [ ] Add `modernc.org/sqlite`
-  - [ ] Add `github.com/jmoiron/sqlx`
+  - [ ] Add `github.com/georgysavva/scany/v2`
   - [ ] Add `github.com/alexedwards/scs/v2` and `github.com/alexedwards/scs/sqlite3store`
   - [ ] Add `golang.org/x/crypto/bcrypt`
 - [ ] **Database & Models**:
-  - [ ] Create SQLite connection initializer (`*sqlx.DB`) with WAL mode & foreign keys enabled.
+  - [ ] Create SQLite connection initializer (`*sql.DB`) with WAL mode & foreign keys enabled.
   - [ ] Initialize `users` and `sessions` tables on startup.
   - [ ] Seed default test user if `users` table is empty (`admin@example.com` / `password123`).
-  - [ ] Implement `UserModel` with `Authenticate(email, password)` and `Get(id)` methods using `sqlx`.
+  - [ ] Implement `UserModel` with `Authenticate(email, password)` and `Get(id)` methods using `scany/v2/sqlscan`.
 - [ ] **Application & Session Setup**:
-  - [ ] Initialize `scs.SessionManager` with `sqlite3store.New(db.DB)` in `main.go`.
+  - [ ] Initialize `scs.SessionManager` with `sqlite3store.New(db)` in `main.go`.
   - [ ] Update `web.Application` struct to hold `SessionManager` and `UserModel`.
 - [ ] **Middleware & Context**:
   - [ ] Add `sessionManager.LoadAndSave` to the dynamic middleware chain.
