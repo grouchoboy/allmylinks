@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"database/sql"
 	"fmt"
 	"html/template"
 	"log/slog"
@@ -11,6 +12,7 @@ import (
 type Application struct {
 	Logger        *slog.Logger
 	TemplateCache map[string]*template.Template
+	DB            *sql.DB
 }
 
 func (app *Application) render(w http.ResponseWriter, r *http.Request, status int, page string, data TemplateData) {
