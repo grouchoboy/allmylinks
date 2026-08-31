@@ -108,14 +108,14 @@ To enable testing without implementing a registration flow in this phase:
 ## 5. Implementation TODOs
 
 - [ ] **Dependencies**:
-  - [ ] Add `modernc.org/sqlite`
+  - [x] Add `modernc.org/sqlite`
   - [ ] Add `github.com/georgysavva/scany/v2`
   - [ ] Add `github.com/alexedwards/scs/v2` and `github.com/alexedwards/scs/sqlite3store`
-  - [ ] Add `golang.org/x/crypto/bcrypt`
+  - [x] Add `golang.org/x/crypto/bcrypt`
 - [ ] **Database & Models**:
-  - [ ] Create SQLite connection initializer (`*sql.DB`) with WAL mode & foreign keys enabled.
-  - [ ] Initialize `users` and `sessions` tables on startup.
-  - [ ] Seed default test user if `users` table is empty (`admin@example.com` / `password123`).
+  - [x] Create SQLite connection initializer (`*sql.DB`) with WAL mode & foreign keys enabled.
+  - [x] Initialize `users` and `sessions` tables on startup.
+  - [x] Seed default test user if `users` table is empty (`user@example.com` / `password`).
   - [ ] Implement `UserModel` with `Authenticate(email, password)` and `Get(id)` methods using `scany/v2/sqlscan`.
 - [ ] **Application & Session Setup**:
   - [ ] Initialize `scs.SessionManager` with `sqlite3store.New(db)` in `main.go`.

@@ -22,31 +22,48 @@ func (app Application) Login(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app Application) LoginPost(w http.ResponseWriter, r *http.Request) {
-	var loginForm UserLoginForm
+	var form UserLoginForm
 	err := r.ParseForm()
 	if err != nil {
 		app.clientError(w, http.StatusBadRequest)
 		return
 	}
 
-	// decoder := form.NewDecoder()
-	// err = decoder.Decode(&loginForm, r.PostForm)
-	// if err != nil {
-	// 	app.clientError(w, http.StatusBadRequest)
-	// 	return
-	// }
+	form.Email = r.FormValue("email")
+	form.Password = r.FormValue("password")
 
-	loginForm.Email = r.PostFormValue("email")
-	loginForm.Password = r.PostFormValue("password")
+	form.CheckField(validator.NotBlank(form.Email), "email", "email must not be blank")
+	form.CheckField(validator.NotBlank(form.Password), "password", "password must not be blank")
 
-	loginForm.CheckField(validator.NotBlank(loginForm.Email), "email", "email must not be blank")
-	loginForm.CheckField(validator.NotBlank(loginForm.Password), "password", "password must not be blank")
-
-	if !loginForm.Valid() {
+	if !form.Valid() {
 		data := NewTemplateData(r)
-		data.Form = loginForm
+		data.Form = form
 		app.render(w, r, http.StatusUnprocessableEntity, "login.html", data)
+		return
 	}
 
-	http.Redirect(w, r, "/home", http.StatusSeeOther)
+	userID, err := app.Storage.Users.CheckPassword(form.Email, form.Password)
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+
+	if err := app.SessionManager.RenewToken(r.Context()); err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+
+	app.SessionManager.Put(r.Context(), "authenticatedUserID", userID)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (app Application) LogoutPost(w http.ResponseWriter, r *http.Request) {
+	err := app.SessionManager.RenewToken(r.Context())
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+
+	app.SessionManager.Remove(r.Context(), "authenticatedUserID")
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

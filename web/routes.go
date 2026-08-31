@@ -5,7 +5,12 @@ import "net/http"
 func (app Application) Routes() http.Handler {
 
 	dynamic := func(fn func(http.ResponseWriter, *http.Request)) http.Handler {
-		return app.recoverPanic(commonHeaders(app.logRequest(preventCSRF(http.HandlerFunc(fn)))))
+		return app.recoverPanic(
+			app.SessionManager.LoadAndSave(
+				commonHeaders(
+					app.logRequest(
+						preventCSRF(
+							http.HandlerFunc(fn))))))
 	}
 
 	mux := http.NewServeMux()
@@ -16,6 +21,7 @@ func (app Application) Routes() http.Handler {
 	mux.Handle("/", dynamic(app.Home))
 	mux.Handle("GET /login", dynamic(app.Login))
 	mux.Handle("POST /login", dynamic(app.LoginPost))
+	mux.Handle("POST /logout", dynamic(app.LogoutPost))
 
 	return mux
 }

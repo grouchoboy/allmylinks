@@ -4,10 +4,14 @@ go 1.26.5
 
 require (
 	github.com/justinas/nosurf v1.2.0
+	golang.org/x/crypto v0.55.0
 	modernc.org/sqlite v1.57.0
 )
 
+require github.com/alexedwards/scs/sqlite3store v0.0.0-20251002162104-209de6e426de // indirect
+
 require (
+	github.com/alexedwards/scs/v2 v2.9.0
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
