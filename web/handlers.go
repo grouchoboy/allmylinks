@@ -17,6 +17,9 @@ type UserLoginForm struct {
 }
 
 func (app Application) Login(w http.ResponseWriter, r *http.Request) {
+	if app.isAuthenticated(r) {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	}
 	data := app.NewTemplateData(r)
 	data.Form = UserLoginForm{}
 	app.render(w, r, http.StatusOK, "login.html", data)
