@@ -6,7 +6,8 @@ import (
 )
 
 func (app Application) Home(w http.ResponseWriter, r *http.Request) {
-	app.render(w, r, http.StatusOK, "home.html", TemplateData{})
+	data := app.NewTemplateData(r)
+	app.render(w, r, http.StatusOK, "home.html", data)
 }
 
 type UserLoginForm struct {
@@ -16,7 +17,7 @@ type UserLoginForm struct {
 }
 
 func (app Application) Login(w http.ResponseWriter, r *http.Request) {
-	data := NewTemplateData(r)
+	data := app.NewTemplateData(r)
 	data.Form = UserLoginForm{}
 	app.render(w, r, http.StatusOK, "login.html", data)
 }
@@ -36,7 +37,7 @@ func (app Application) LoginPost(w http.ResponseWriter, r *http.Request) {
 	form.CheckField(validator.NotBlank(form.Password), "password", "password must not be blank")
 
 	if !form.Valid() {
-		data := NewTemplateData(r)
+		data := app.NewTemplateData(r)
 		data.Form = form
 		app.render(w, r, http.StatusUnprocessableEntity, "login.html", data)
 		return
@@ -65,5 +66,5 @@ func (app Application) LogoutPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	app.SessionManager.Remove(r.Context(), "authenticatedUserID")
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }

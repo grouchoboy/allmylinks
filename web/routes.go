@@ -3,25 +3,46 @@ package web
 import "net/http"
 
 func (app Application) Routes() http.Handler {
+	dynamic := chainMiddleware(
+		app.recoverPanic,
+		app.SessionManager.LoadAndSave,
+		commonHeaders,
+		app.logRequest,
+		preventCSRF,
+		app.authenticate,
+	)
 
-	dynamic := func(fn func(http.ResponseWriter, *http.Request)) http.Handler {
-		return app.recoverPanic(
-			app.SessionManager.LoadAndSave(
-				commonHeaders(
-					app.logRequest(
-						preventCSRF(
-							http.HandlerFunc(fn))))))
-	}
+	protected := chainMiddleware(
+		dynamic,
+		app.requireAuthentication,
+	)
 
 	mux := http.NewServeMux()
 
 	fileServer := http.FileServer(http.Dir("./static/"))
 	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
 
-	mux.Handle("/", dynamic(app.Home))
-	mux.Handle("GET /login", dynamic(app.Login))
-	mux.Handle("POST /login", dynamic(app.LoginPost))
-	mux.Handle("POST /logout", dynamic(app.LogoutPost))
+	mux.Handle("GET /login", dynamic.then(app.Login))
+	mux.Handle("POST /login", dynamic.then(app.LoginPost))
+
+	mux.Handle("/", protected.then(app.Home))
+	mux.Handle("POST /logout", protected.then(app.LogoutPost))
 
 	return mux
+}
+
+type middleware func(http.Handler) http.Handler
+
+func chainMiddleware(middlewares ...middleware) middleware {
+	return func(final http.Handler) http.Handler {
+		for i := len(middlewares) - 1; i >= 0; i-- {
+			final = middlewares[i](final)
+		}
+
+		return final
+	}
+}
+
+func (m middleware) then(fn http.HandlerFunc) http.Handler {
+	return m(fn)
 }

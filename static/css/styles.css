@@ -76,11 +76,12 @@ label {
 }
 
 input {
-	cursor: pointer;
 	margin-top: 4px;
 	margin-bottom: 16px;
 	border: 1px solid var(--border-default);
 	padding: 4px;
+	width: 100%;
+	box-sizing: border-box;
 }
 
 header h1 {
@@ -108,4 +109,33 @@ header h1 {
 
 .button:hover {
   background-color: var(--btn-primary-hover);
+}
+
+.button-link {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: #0066cc; /* Match your site's link color */
+  text-decoration: underline;
+  cursor: pointer;
+  display: inline;
+}
+
+.button-link:hover {
+  color: #004080;
+  text-decoration: none; /* Optional: adjust hover state */
+}
+
+.button-link:focus-visible {
+  outline: 2px solid #0066cc;
+  outline-offset: 2px;
+}
+
+.navigation-nav {
+  margin: 16px 0;
+  padding: 0 16px;
+  display: flex;
+  justify-content: end;
 }

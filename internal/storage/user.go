@@ -34,6 +34,6 @@ func (s *UserStorage) CheckPassword(email, password string) (int, error) {
 
 func (s *UserStorage) Exists(userID int) (bool, error) {
 	var exists bool
-	err := s.db.QueryRow("select exists(select true from users where id=$1)").Scan(&exists)
+	err := s.db.QueryRow("select exists(select true from users where id=$1)", userID).Scan(&exists)
 	return exists, err
 }

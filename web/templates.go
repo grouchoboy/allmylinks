@@ -9,13 +9,15 @@ import (
 )
 
 type TemplateData struct {
-	Form  any
-	Token string
+	Form            any
+	Token           string
+	IsAuthenticated bool
 }
 
-func NewTemplateData(r *http.Request) TemplateData {
+func (app *Application) NewTemplateData(r *http.Request) TemplateData {
 	return TemplateData{
-		Token: nosurf.Token(r),
+		Token:           nosurf.Token(r),
+		IsAuthenticated: app.isAuthenticated(r),
 	}
 }
 

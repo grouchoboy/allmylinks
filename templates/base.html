@@ -12,6 +12,16 @@
 		<h1>All my links</h1>
 	</header>
 	<main>
+		<nav class="navigation-nav">
+			{{if .IsAuthenticated}}
+			<form action="/logout" method="POST">
+				<input type="hidden" name="csrf_token" value="{{.Token}}">
+				<button class="button-link">Logout</button>
+			</form>
+			{{else}}
+			<a href="/login">Login</a>
+			{{end}}
+		</nav>
 		{{template "main" .}}
 	</main>
 </body>
