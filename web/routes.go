@@ -1,6 +1,9 @@
 package web
 
-import "net/http"
+import (
+	"net/http"
+	"slices"
+)
 
 func (app Application) Routes() http.Handler {
 	dynamic := chainMiddleware(
@@ -35,10 +38,9 @@ type middleware func(http.Handler) http.Handler
 
 func chainMiddleware(middlewares ...middleware) middleware {
 	return func(final http.Handler) http.Handler {
-		for i := len(middlewares) - 1; i >= 0; i-- {
-			final = middlewares[i](final)
+		for _, m := range slices.Backward(middlewares) {
+			final = m(final)
 		}
-
 		return final
 	}
 }
