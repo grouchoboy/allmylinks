@@ -2,7 +2,7 @@ package main
 
 import (
 	"allmylinks/internal/storage"
-	"allmylinks/web"
+	"allmylinks/internal/web"
 	"database/sql"
 	"fmt"
 	"log/slog"
