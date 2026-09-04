@@ -11,6 +11,14 @@ func (v *Validator) Valid() bool {
 	return len(v.NonFieldErrors) == 0 && len(v.FieldErrors) == 0
 }
 
+func (v *Validator) AddNonFieldError(message string) {
+	if v.NonFieldErrors == nil {
+		v.NonFieldErrors = []string{}
+	}
+
+	v.NonFieldErrors = append(v.NonFieldErrors, message)
+}
+
 func (v *Validator) AddFieldError(key, message string) {
 	if v.FieldErrors == nil {
 		v.FieldErrors = make(map[string]string)

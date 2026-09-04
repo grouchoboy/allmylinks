@@ -1,11 +1,13 @@
 package web
 
 import (
+	"allmylinks/internal/storage"
 	"allmylinks/internal/validator"
+	"errors"
 	"net/http"
 )
 
-func (app Application) Home(w http.ResponseWriter, r *http.Request) {
+func (app *Application) Home(w http.ResponseWriter, r *http.Request) {
 	data := app.NewTemplateData(r)
 	app.render(w, r, http.StatusOK, "home.html", data)
 }
@@ -16,16 +18,17 @@ type UserLoginForm struct {
 	validator.Validator `form:"-"`
 }
 
-func (app Application) Login(w http.ResponseWriter, r *http.Request) {
+func (app *Application) Login(w http.ResponseWriter, r *http.Request) {
 	if app.isAuthenticated(r) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
 	}
 	data := app.NewTemplateData(r)
 	data.Form = UserLoginForm{}
 	app.render(w, r, http.StatusOK, "login.html", data)
 }
 
-func (app Application) LoginPost(w http.ResponseWriter, r *http.Request) {
+func (app *Application) LoginPost(w http.ResponseWriter, r *http.Request) {
 	var form UserLoginForm
 	err := r.ParseForm()
 	if err != nil {
@@ -48,6 +51,13 @@ func (app Application) LoginPost(w http.ResponseWriter, r *http.Request) {
 
 	userID, err := app.Storage.Users.CheckPassword(form.Email, form.Password)
 	if err != nil {
+		if errors.Is(err, storage.ErrInvalidCredentials) {
+			form.AddNonFieldError("Email or password is incorrect")
+			data := app.NewTemplateData(r)
+			data.Form = form
+			app.render(w, r, http.StatusUnprocessableEntity, "login.html", data)
+			return
+		}
 		app.serverError(w, r, err)
 		return
 	}
@@ -61,7 +71,7 @@ func (app Application) LoginPost(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-func (app Application) LogoutPost(w http.ResponseWriter, r *http.Request) {
+func (app *Application) LogoutPost(w http.ResponseWriter, r *http.Request) {
 	err := app.SessionManager.RenewToken(r.Context())
 	if err != nil {
 		app.serverError(w, r, err)

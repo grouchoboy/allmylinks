@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-func (app Application) Routes() http.Handler {
+func (app *Application) Routes() http.Handler {
 	dynamic := chainMiddleware(
 		app.recoverPanic,
 		app.SessionManager.LoadAndSave,
@@ -28,7 +28,7 @@ func (app Application) Routes() http.Handler {
 	mux.Handle("GET /login", dynamic.then(app.Login))
 	mux.Handle("POST /login", dynamic.then(app.LoginPost))
 
-	mux.Handle("/", protected.then(app.Home))
+	mux.Handle("GET /{$}", protected.then(app.Home))
 	mux.Handle("POST /logout", protected.then(app.LogoutPost))
 
 	return mux
