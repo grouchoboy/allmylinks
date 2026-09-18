@@ -8,7 +8,7 @@ require (
 	modernc.org/sqlite v1.57.0
 )
 
-require github.com/alexedwards/scs/sqlite3store v0.0.0-20251002162104-209de6e426de // indirect
+require github.com/alexedwards/scs/sqlite3store v0.0.0-20251002162104-209de6e426de
 
 require (
 	github.com/alexedwards/scs/v2 v2.9.0
