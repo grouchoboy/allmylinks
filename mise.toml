@@ -1,4 +1,4 @@
 [tools]
 go = "latest"
-"go:github.com/golang-migrate/migrate/v4/cmd/migrate" = "latest"
 sqlc = "latest"
+"go:github.com/golang-migrate/migrate/v4/cmd/migrate" = { version = "latest", tags = "sqlite3", install_env = { CGO_ENABLED = "1" } }
