@@ -46,6 +46,12 @@ func main() {
 
 func (app *application) routes() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("/api/v1/healthcheck", app.healthchechHandler)
 
 	return mux
+}
+
+func (app *application) healthchechHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`{"status":"available"}`))
 }
