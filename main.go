@@ -29,11 +29,9 @@ func main() {
 		logger: logger,
 	}
 
-	mux := http.NewServeMux()
-
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%d", app.config.port),
-		Handler:      mux,
+		Handler:      app.routes(),
 		IdleTimeout:  time.Minute,
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
@@ -44,4 +42,10 @@ func main() {
 	err := srv.ListenAndServe()
 	logger.Error(err.Error())
 	os.Exit(1)
+}
+
+func (app *application) routes() http.Handler {
+	mux := http.NewServeMux()
+
+	return mux
 }
