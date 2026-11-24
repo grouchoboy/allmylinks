@@ -1,4 +1,4 @@
 [tools]
 go = "latest"
-gomigrate = "latest"
+"go:github.com/golang-migrate/migrate/v4/cmd/migrate" = "latest"
 sqlc = "latest"
