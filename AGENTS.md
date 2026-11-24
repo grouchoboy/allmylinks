@@ -5,7 +5,8 @@
 
    ## Commands
 
-   - `make dev` — run the development server on port 3000.
+   - `make dev` - run the development server on port 3000.
+   - `make test` - run the tests 
 
    ## Guidelines
 
