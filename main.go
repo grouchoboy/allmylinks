@@ -55,3 +55,42 @@ func (app *application) healthcheckHandler(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Type", "application/json")
 	w.Write([]byte(`{"status":"available"}`))
 }
+
+// func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, r *http.Request) {
+// 	var input struct {
+// 		Email    string `json:"email"`
+// 		Password string `json:"password"`
+// 	}
+//
+// }
+
+type badRequestError struct {
+	Message string
+}
+
+func (e badRequestError) Error() string {
+	return e.Message
+}
+
+func (app *application) logError(r *http.Request, err error) {
+	var (
+		method = r.Method
+		uri    = r.URL.RequestURI()
+	)
+
+	app.logger.Error(err.Error(), "method", method, "uri", uri)
+}
+
+func (app *application) errorResponse(w http.ResponseWriter, r *http.Request, status int, message any) {
+	env := envelope{"error": message}
+
+	err := app.writeJSON(w, status, env, nil)
+	if err != nil {
+		app.logError(r, err)
+		w.WriteHeader(http.StatusInternalServerError)
+	}
+}
+
+func (app *application) badRequestResponse(w http.ResponseWriter, r *http.Request, err error) {
+	app.errorResponse(w, r, http.StatusBadRequest, err.Error())
+}
