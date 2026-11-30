@@ -1,11 +1,14 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"time"
+
+	"golang.org/x/text/message"
 )
 
 type config struct {
@@ -56,13 +59,38 @@ func (app *application) healthcheckHandler(w http.ResponseWriter, r *http.Reques
 	w.Write([]byte(`{"status":"available"}`))
 }
 
-// func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, r *http.Request) {
-// 	var input struct {
-// 		Email    string `json:"email"`
-// 		Password string `json:"password"`
-// 	}
-//
-// }
+func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+
+	err := app.readJSON(w, r, &input)
+	if err != nil {
+		var badRequestErr *badRequestError
+		switch {
+		case errors.As(err, &badRequestErr):
+			app.badRequestResponse(w, r, err)
+		default:
+			app.serverErrorResponse(w, r, err)
+		}
+		return
+	}
+
+	// here should go the validation
+
+	// get the user by email
+
+	// check if password matches
+
+	// generate a token
+
+	// return the token
+	err = app.writeJSON(w, http.StatusCreated, envelope{"authentication_token": "fake"}, nil)
+	if err != nil {
+		app.serverErrorResponse(w, r, err)
+	}
+}
 
 type badRequestError struct {
 	Message string
@@ -93,4 +121,10 @@ func (app *application) errorResponse(w http.ResponseWriter, r *http.Request, st
 
 func (app *application) badRequestResponse(w http.ResponseWriter, r *http.Request, err error) {
 	app.errorResponse(w, r, http.StatusBadRequest, err.Error())
+}
+
+func (app *application) serverErrorResponse(w http.ResponseWriter, r *http.Request, err error) {
+	app.logError(r, err)
+	message := "the server encounter a problem and could not process your request"
+	app.errorResponse(w, r, http.StatusInternalServerError, message)
 }
