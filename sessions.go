@@ -39,8 +39,8 @@ func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, 
 	}
 
 	v := validator.New()
-	v.Check(validator.NotBlank(input.Email), "email", "should be not blank")
-	v.Check(validator.NotBlank(input.Password), "password", "should be not blank")
+	v.Check(validator.NotBlank(input.Email), "email", "must be not blank")
+	v.Check(validator.NotBlank(input.Password), "password", "must be not blank")
 
 	if !v.Valid() {
 		app.errorResponse(w, r, http.StatusUnprocessableEntity, v.Errors)

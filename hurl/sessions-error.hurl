@@ -9,5 +9,5 @@ HTTP 422
 Content-Type: application/json
 [Asserts]
 jsonpath "$.error" isObject
-jsonpath "$.error.email" == "should be not blank"
+jsonpath "$.error.email" == "must be not blank"
 
