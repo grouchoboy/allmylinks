@@ -1,0 +1,99 @@
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+	"grouchoboy.com/aml/internal/db"
+)
+
+type CreateAuthenticationTokenResponse struct {
+	AuthenticationToken string `json:"authentication_token"`
+}
+
+func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+
+	err := app.readJSON(w, r, &input)
+	if err != nil {
+		var badRequestErr *badRequestError
+		switch {
+		case errors.As(err, &badRequestErr):
+			app.badRequestResponse(w, r, err)
+		default:
+			app.serverErrorResponse(w, r, err)
+		}
+		return
+	}
+
+	// here should go the validation
+
+	user, err := app.queries.GetUserByEmail(context.Background(), input.Email)
+	if err != nil {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			app.invalidCredentialsResponse(w, r)
+		default:
+			app.serverErrorResponse(w, r, err)
+		}
+		return
+	}
+
+	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(input.Password))
+	if err != nil {
+		switch {
+		case errors.Is(err, bcrypt.ErrMismatchedHashAndPassword):
+			app.invalidCredentialsResponse(w, r)
+		default:
+			app.serverErrorResponse(w, r, err)
+		}
+		return
+	}
+
+	token, err := app.createSessionToken(user.ID, time.Now().AddDate(1, 0, 0))
+	if err != nil {
+		app.serverErrorResponse(w, r, fmt.Errorf("error creating the session token: %w", err))
+		return
+	}
+
+	res := CreateAuthenticationTokenResponse{
+		AuthenticationToken: token,
+	}
+	err = app.writeJSON(w, http.StatusCreated, envelope{"response": res}, nil)
+	if err != nil {
+		app.serverErrorResponse(w, r, err)
+	}
+}
+
+func (app *application) createSessionToken(userID int64, expiresAt time.Time) (string, error) {
+	randomBytes := make([]byte, 32)
+	_, err := rand.Read(randomBytes)
+	if err != nil {
+		return "", err
+	}
+
+	plaintext := base64.RawURLEncoding.EncodeToString(randomBytes)
+	hash := sha256.Sum256([]byte(plaintext))
+
+	err = app.queries.CreateSession(context.Background(), db.CreateSessionParams{
+		TokenHash: hash[:],
+		UserID:    userID,
+		ExpiresAt: expiresAt.UTC().Format(time.DateTime),
+	})
+	if err != nil {
+		return "", err
+	}
+
+	return plaintext, nil
+}

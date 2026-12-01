@@ -4,7 +4,7 @@ MIGRATIONS_DIR := migrations
 .PHONY: migrate-up migrate-down migrate-create
 
 dev:
-	go run main.go
+	go run .
 
 test:
 	go test ./...
