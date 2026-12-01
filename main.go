@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -8,7 +10,9 @@ import (
 	"os"
 	"time"
 
-	"golang.org/x/text/message"
+	"golang.org/x/crypto/bcrypt"
+	"grouchoboy.com/aml/internal/db"
+	_ "modernc.org/sqlite"
 )
 
 type config struct {
@@ -17,19 +21,31 @@ type config struct {
 }
 
 type application struct {
-	config config
-	logger *slog.Logger
+	config  config
+	logger  *slog.Logger
+	db      *sql.DB
+	queries *db.Queries
 }
 
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+
+	conn, err := sql.Open("sqlite", "file:./app.db?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)")
+	if err != nil {
+		logger.Error("error opening database", "error", err)
+	}
+	defer conn.Close()
+
+	queries := db.New(conn)
 
 	app := &application{
 		config: config{
 			port: 3000,
 			env:  "dev",
 		},
-		logger: logger,
+		logger:  logger,
+		db:      conn,
+		queries: queries,
 	}
 
 	srv := &http.Server{
@@ -42,7 +58,7 @@ func main() {
 	}
 
 	logger.Info("starting server", "addr", srv.Addr, "env", app.config.env)
-	err := srv.ListenAndServe()
+	err = srv.ListenAndServe()
 	logger.Error(err.Error())
 	os.Exit(1)
 }
@@ -50,6 +66,7 @@ func main() {
 func (app *application) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/v1/healthcheck", app.healthcheckHandler)
+	mux.HandleFunc("/api/v1/sessions", app.createAuthenticationTokenHandler)
 
 	return mux
 }
@@ -57,6 +74,10 @@ func (app *application) routes() http.Handler {
 func (app *application) healthcheckHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Write([]byte(`{"status":"available"}`))
+}
+
+type CreateAuthenticationTokenResponse struct {
+	AuthenticationToken string `json:"authentication_token"`
 }
 
 func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, r *http.Request) {
@@ -80,13 +101,37 @@ func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, 
 	// here should go the validation
 
 	// get the user by email
+	user, err := app.queries.GetUserByEmail(context.Background(), input.Email)
+	if err != nil {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			app.invalidCredentialsResponse(w, r)
+		default:
+			app.serverErrorResponse(w, r, err)
+		}
+		return
+	}
 
 	// check if password matches
+	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(input.Password))
+	if err != nil {
+		switch {
+		case errors.Is(err, bcrypt.ErrMismatchedHashAndPassword):
+			app.invalidCredentialsResponse(w, r)
+		default:
+			app.serverErrorResponse(w, r, err)
+		}
+		return
+	}
 
 	// generate a token
 
 	// return the token
-	err = app.writeJSON(w, http.StatusCreated, envelope{"authentication_token": "fake"}, nil)
+	// err = app.writeJSON(w, http.StatusCreated, envelope{"authentication_token": "fake"}, nil)
+	res := CreateAuthenticationTokenResponse{
+		AuthenticationToken: "fake-token",
+	}
+	err = app.writeJSON(w, http.StatusCreated, envelope{"response": res}, nil)
 	if err != nil {
 		app.serverErrorResponse(w, r, err)
 	}
@@ -127,4 +172,9 @@ func (app *application) serverErrorResponse(w http.ResponseWriter, r *http.Reque
 	app.logError(r, err)
 	message := "the server encounter a problem and could not process your request"
 	app.errorResponse(w, r, http.StatusInternalServerError, message)
+}
+
+func (app *application) invalidCredentialsResponse(w http.ResponseWriter, r *http.Request) {
+	message := "invalid authentication credentials"
+	app.errorResponse(w, r, http.StatusUnauthorized, message)
 }

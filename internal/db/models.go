@@ -4,6 +4,13 @@
 
 package db
 
+type Session struct {
+	TokenHash []byte
+	UserID    int64
+	CreatedAt string
+	ExpiresAt string
+}
+
 type User struct {
 	ID           int64
 	Email        string

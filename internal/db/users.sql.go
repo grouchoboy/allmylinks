@@ -10,9 +10,10 @@ import (
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (email, password_hash)
-VALUES (?1, ?2)
-RETURNING id
+INSERT INTO
+  users (email, password_hash)
+VALUES
+  (?1, ?2) RETURNING id
 `
 
 type CreateUserParams struct {
@@ -25,4 +26,28 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (int64, 
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const getUserByEmail = `-- name: GetUserByEmail :one
+SELECT
+  id,
+  email,
+  password_hash,
+  create_at
+FROM
+  users
+WHERE
+  email = ?1
+`
+
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRowContext(ctx, getUserByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.CreateAt,
+	)
+	return i, err
 }
