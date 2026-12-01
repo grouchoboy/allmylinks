@@ -13,6 +13,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 	"grouchoboy.com/aml/internal/db"
+	"grouchoboy.com/aml/internal/validator"
 )
 
 type CreateAuthenticationTokenResponse struct {
@@ -37,7 +38,14 @@ func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, 
 		return
 	}
 
-	// here should go the validation
+	v := validator.New()
+	v.Check(validator.NotBlank(input.Email), "email", "should be not blank")
+	v.Check(validator.NotBlank(input.Password), "password", "should be not blank")
+
+	if !v.Valid() {
+		app.errorResponse(w, r, http.StatusUnprocessableEntity, v.Errors)
+		return
+	}
 
 	user, err := app.queries.GetUserByEmail(context.Background(), input.Email)
 	if err != nil {
