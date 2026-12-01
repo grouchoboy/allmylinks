@@ -29,4 +29,5 @@ and sqlc to interact with it. Database migrations use golang-migrate and live in
    - If a sqlc query already exists for production use it in tests.
    - Do not add new sqlc queries solely for tests; use the raw `*sql.DB`
      interface (e.g., `app.db`) instead.
+   - Use `cmp.Diff` (`github.com/google/go-cmp/cmp`) in tests when appropriate.
 
