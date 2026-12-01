@@ -79,12 +79,21 @@ func TestCreateAuthenticationTokenHandler(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to create password hash: %v", err)
 	}
-	_, err = app.queries.CreateUser(t.Context(), db.CreateUserParams{
+	userID, err := app.queries.CreateUser(t.Context(), db.CreateUserParams{
 		Email:        "alice@example.com",
 		PasswordHash: string(passwordHash),
 	})
 	if err != nil {
 		t.Fatalf("failed to create test user: %v", err)
+	}
+
+	var count int
+	err = app.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM sessions WHERE user_id = ?", userID).Scan(&count)
+	if err != nil {
+		t.Fatalf("failed to count user sessions: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("session count = %d; want 0", count)
 	}
 
 	body := strings.NewReader(`{"email":"alice@example.com","password":"password"}`)
@@ -109,6 +118,14 @@ func TestCreateAuthenticationTokenHandler(t *testing.T) {
 
 	if got.Response.AuthenticationToken == "" {
 		t.Error("expected non empty authentication_token")
+	}
+
+	err = app.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM sessions WHERE user_id = ?", userID).Scan(&count)
+	if err != nil {
+		t.Fatalf("failed to count user sessions: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("session count = %d; want 1", count)
 	}
 }
 

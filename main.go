@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -126,15 +129,42 @@ func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, 
 
 	// generate a token
 
+	token, err := app.createSessionToken(user.ID, time.Now().AddDate(1, 0, 0))
+	if err != nil {
+		app.serverErrorResponse(w, r, fmt.Errorf("error creating the session token: %w", err))
+		return
+	}
+
 	// return the token
-	// err = app.writeJSON(w, http.StatusCreated, envelope{"authentication_token": "fake"}, nil)
 	res := CreateAuthenticationTokenResponse{
-		AuthenticationToken: "fake-token",
+		AuthenticationToken: token,
 	}
 	err = app.writeJSON(w, http.StatusCreated, envelope{"response": res}, nil)
 	if err != nil {
 		app.serverErrorResponse(w, r, err)
 	}
+}
+
+func (app *application) createSessionToken(userID int64, expiresAt time.Time) (string, error) {
+	randomBytes := make([]byte, 32)
+	_, err := rand.Read(randomBytes)
+	if err != nil {
+		return "", err
+	}
+
+	plaintext := base64.RawURLEncoding.EncodeToString(randomBytes)
+	hash := sha256.Sum256([]byte(plaintext))
+
+	err = app.queries.CreateSession(context.Background(), db.CreateSessionParams{
+		TokenHash: hash[:],
+		UserID:    userID,
+		ExpiresAt: expiresAt.UTC().Format(time.DateTime),
+	})
+	if err != nil {
+		return "", err
+	}
+
+	return plaintext, nil
 }
 
 type badRequestError struct {
