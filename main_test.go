@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -102,22 +101,22 @@ func TestCreateAuthenticationTokenHandler(t *testing.T) {
 
 	app.routes().ServeHTTP(rec, req)
 
-	if rec.Code != http.StatusCreated {
-		t.Errorf("status code = %d; want %d", rec.Code, http.StatusCreated)
-	}
-	if got := rec.Header().Get("Content-Type"); got != "application/json" {
-		t.Errorf("Content-Type = %q; want %q", got, "application/json")
+	if rec.Code != http.StatusNoContent {
+		t.Errorf("status code = %d; want %d", rec.Code, http.StatusNoContent)
 	}
 
-	var got struct {
-		Response CreateAuthenticationTokenResponse `json:"response"`
+	var sessionCookie *http.Cookie
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "session_token" {
+			sessionCookie = c
+			break
+		}
 	}
-	if err := json.NewDecoder(rec.Body).Decode(&got); err != nil {
-		t.Fatalf("failed to decode response body: %v", err)
+	if sessionCookie == nil {
+		t.Fatal("expected session_token cookie")
 	}
-
-	if got.Response.AuthenticationToken == "" {
-		t.Error("expected non empty authentication_token")
+	if sessionCookie.Value == "" {
+		t.Error("expected non empty session_token cookie")
 	}
 
 	err = app.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM sessions WHERE user_id = ?", userID).Scan(&count)
