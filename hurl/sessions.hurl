@@ -5,8 +5,7 @@ Content-Type: application/json
   "password": "password"
 }
 
-HTTP 201
-Content-Type: application/json
+HTTP 204
 [Asserts]
-jsonpath "$.response.authentication_token" isString
-jsonpath "$.response.authentication_token" not isEmpty
+cookie "session_token" exists
+

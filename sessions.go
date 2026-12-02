@@ -69,19 +69,24 @@ func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, 
 		return
 	}
 
-	token, err := app.createSessionToken(user.ID, time.Now().AddDate(1, 0, 0))
+	expiresAt := time.Now().UTC().AddDate(1, 0, 0)
+	token, err := app.createSessionToken(user.ID, expiresAt)
 	if err != nil {
 		app.serverErrorResponse(w, r, fmt.Errorf("error creating the session token: %w", err))
 		return
 	}
 
-	res := CreateAuthenticationTokenResponse{
-		AuthenticationToken: token,
-	}
-	err = app.writeJSON(w, http.StatusCreated, envelope{"response": res}, nil)
-	if err != nil {
-		app.serverErrorResponse(w, r, err)
-	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session_token",
+		Value:    token,
+		Path:     "/",
+		Expires:  expiresAt,
+		HttpOnly: true,
+		Secure:   app.config.env != "dev",
+		SameSite: http.SameSiteLaxMode,
+	})
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (app *application) createSessionToken(userID int64, expiresAt time.Time) (string, error) {
