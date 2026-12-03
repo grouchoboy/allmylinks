@@ -30,10 +30,12 @@ func (c middlewareChain) thenFunc(fn http.HandlerFunc) http.Handler {
 
 func (app *application) routes() http.Handler {
 	standard := newChain(app.authenticate)
+	protected := newChain(app.requireAuthenticatedUser)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/v1/healthcheck", app.healthcheckHandler)
-	mux.HandleFunc("POST /api/v1/sessions", app.createAuthenticationTokenHandler)
+	mux.Handle("GET /api/v1/healthcheck", http.HandlerFunc(app.healthcheckHandler))
+	mux.Handle("POST /api/v1/sessions", http.HandlerFunc(app.createAuthenticationTokenHandler))
+	mux.Handle("GET /api/v1/me", protected.thenFunc(app.meHandler))
 
 	return standard.then(mux)
 }
