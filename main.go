@@ -1,11 +1,15 @@
 package main
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"grouchoboy.com/aml/internal/db"
@@ -30,6 +34,7 @@ func main() {
 	conn, err := sql.Open("sqlite", "file:./app.db?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)")
 	if err != nil {
 		logger.Error("error opening database", "error", err)
+		os.Exit(1)
 	}
 	defer conn.Close()
 
@@ -45,17 +50,45 @@ func main() {
 		queries: queries,
 	}
 
+	if err := serve(app); err != nil {
+		logger.Error(err.Error())
+		os.Exit(1)
+	}
+}
+
+func serve(app *application) error {
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%d", app.config.port),
 		Handler:      app.routes(),
 		IdleTimeout:  time.Minute,
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
-		ErrorLog:     slog.NewLogLogger(logger.Handler(), slog.LevelError),
+		ErrorLog:     slog.NewLogLogger(app.logger.Handler(), slog.LevelError),
 	}
 
-	logger.Info("starting server", "addr", srv.Addr, "env", app.config.env)
-	err = srv.ListenAndServe()
-	logger.Error(err.Error())
-	os.Exit(1)
+	shutdownError := make(chan error)
+
+	go func() {
+		quit := make(chan os.Signal, 1)
+		signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+		s := <-quit
+
+		app.logger.Info("stopping server", "addr", srv.Addr, "signal", s.String())
+
+		shutdownError <- srv.Shutdown(context.Background())
+	}()
+
+	app.logger.Info("starting server", "addr", srv.Addr, "env", app.config.env)
+	err := srv.ListenAndServe()
+	if !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+
+	err = <-shutdownError
+	if err != nil {
+		return err
+	}
+
+	app.logger.Info("shutdown complete")
+	return nil
 }
