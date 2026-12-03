@@ -1,11 +1,39 @@
 package main
 
-import "net/http"
+import (
+	"net/http"
+	"slices"
+)
+
+type middlewareChain []func(http.Handler) http.Handler
+
+func newChain(mws ...func(http.Handler) http.Handler) middlewareChain {
+	return mws
+}
+
+func (c middlewareChain) append(mws ...func(http.Handler) http.Handler) middlewareChain {
+	out := make(middlewareChain, 0, len(c)+len(mws))
+	out = append(out, c...)
+	return append(out, mws...)
+}
+
+func (c middlewareChain) then(h http.Handler) http.Handler {
+	for _, m := range slices.Backward(c) {
+		h = m(h)
+	}
+	return h
+}
+
+func (c middlewareChain) thenFunc(fn http.HandlerFunc) http.Handler {
+	return c.then(fn)
+}
 
 func (app *application) routes() http.Handler {
+	standard := newChain(app.authenticate)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/healthcheck", app.healthcheckHandler)
 	mux.HandleFunc("POST /api/v1/sessions", app.createAuthenticationTokenHandler)
 
-	return mux
+	return standard.then(mux)
 }
