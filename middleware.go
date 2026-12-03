@@ -1,16 +1,11 @@
 package main
 
 import (
-	"context"
 	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"net/http"
 )
-
-type contextKey string
-
-const userIDContextKey = contextKey("user_id")
 
 func (app *application) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -47,7 +42,7 @@ func (app *application) authenticate(next http.Handler) http.Handler {
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), userIDContextKey, userID)
-		next.ServeHTTP(w, r.WithContext(ctx))
+		r = app.contextSetUserID(r, userID)
+		next.ServeHTTP(w, r)
 	})
 }

@@ -28,7 +28,7 @@ func TestAuthenticateMiddleware(t *testing.T) {
 	var gotUserID int64
 	var ok bool
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotUserID, ok = r.Context().Value(userIDContextKey).(int64)
+		gotUserID, ok = app.contextGetUserID(r)
 		w.WriteHeader(http.StatusOK)
 	})
 
@@ -56,10 +56,10 @@ func TestAuthenticateMiddlewareNoCookie(t *testing.T) {
 	app := newTestApp(t)
 
 	var called bool
-	var ctxVal any
+	var ok bool
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		called = true
-		ctxVal = r.Context().Value(userIDContextKey)
+		_, ok = app.contextGetUserID(r)
 		w.WriteHeader(http.StatusOK)
 	})
 
@@ -74,8 +74,8 @@ func TestAuthenticateMiddlewareNoCookie(t *testing.T) {
 	if got := rec.Header().Get("Vary"); got != "Cookie" {
 		t.Errorf("Vary header = %q; want %q", got, "Cookie")
 	}
-	if ctxVal != nil {
-		t.Errorf("expected nil context value, got %v", ctxVal)
+	if ok {
+		t.Error("expected no user_id in context")
 	}
 	if len(rec.Result().Cookies()) != 0 {
 		t.Errorf("expected no Set-Cookie headers, got %v", rec.Result().Cookies())
@@ -109,10 +109,10 @@ func TestAuthenticateMiddlewareInvalidAndExpiredToken(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var called bool
-			var ctxVal any
+			var ok bool
 			next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				called = true
-				ctxVal = r.Context().Value(userIDContextKey)
+				_, ok = app.contextGetUserID(r)
 				w.WriteHeader(http.StatusOK)
 			})
 
@@ -128,8 +128,8 @@ func TestAuthenticateMiddlewareInvalidAndExpiredToken(t *testing.T) {
 			if got := rec.Header().Get("Vary"); got != "Cookie" {
 				t.Errorf("Vary header = %q; want %q", got, "Cookie")
 			}
-			if ctxVal != nil {
-				t.Errorf("expected nil context value, got %v", ctxVal)
+			if ok {
+				t.Error("expected no user_id in context")
 			}
 
 			var clearedCookie *http.Cookie
