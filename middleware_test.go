@@ -151,3 +151,57 @@ func TestAuthenticateMiddlewareInvalidAndExpiredToken(t *testing.T) {
 		})
 	}
 }
+
+func TestRequireAuthenticatedUserMiddleware(t *testing.T) {
+	app := newTestApp(t)
+
+	var called bool
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+		w.WriteHeader(http.StatusOK)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req = app.contextSetUserID(req, 1)
+	rec := httptest.NewRecorder()
+
+	app.requireAuthenticatedUser(next).ServeHTTP(rec, req)
+
+	if !called {
+		t.Fatal("expected next handler to be called")
+	}
+	if rec.Code != http.StatusOK {
+		t.Errorf("status code = %d; want %d", rec.Code, http.StatusOK)
+	}
+	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+		t.Errorf("Cache-Control header = %q; want %q", got, "no-store")
+	}
+}
+
+func TestRequireAuthenticatedUserMiddlewareAnonymous(t *testing.T) {
+	app := newTestApp(t)
+
+	var called bool
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+		w.WriteHeader(http.StatusOK)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+
+	app.requireAuthenticatedUser(next).ServeHTTP(rec, req)
+
+	if called {
+		t.Fatal("expected next handler not to be called")
+	}
+	if rec.Code != http.StatusUnauthorized {
+		t.Errorf("status code = %d; want %d", rec.Code, http.StatusUnauthorized)
+	}
+	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+		t.Errorf("Cache-Control header = %q; want %q", got, "no-store")
+	}
+	if got := rec.Header().Get("Content-Type"); got != "application/json" {
+		t.Errorf("Content-Type = %q; want %q", got, "application/json")
+	}
+}
