@@ -1,5 +1,9 @@
 import { useState, type SubmitEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+
+export const Route = createFileRoute('/login')({
+  component: LoginPage,
+})
 
 interface ErrorResponse {
   error?: string | Record<string, string>
@@ -17,7 +21,7 @@ function formatError(data: ErrorResponse, fallback: string): string {
   return fallback
 }
 
-export function LoginPage() {
+function LoginPage() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -42,7 +46,7 @@ export function LoginPage() {
         return
       }
 
-      navigate('/me')
+      navigate({ to: '/me' })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Network error')
     } finally {
