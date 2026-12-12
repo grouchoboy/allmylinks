@@ -1,100 +1,244 @@
-/* css Reset  */
-*, *::before, *::after {
-  box-sizing: border-box;
+@layer reset, tokens, base, components, pages;
+
+/* --------------------------------------------------------------------------
+   Reset
+   -------------------------------------------------------------------------- */
+@layer reset {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    margin: 0;
+  }
+
+  img, picture, video, canvas, svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  input, button, textarea, select {
+    font: inherit;
+  }
+
+  p, h1, h2, h3, h4, h5, h6 {
+    overflow-wrap: break-word;
+  }
+
+  ul, ol {
+    padding-left: 0;
+  }
 }
 
-* {
-  margin: 0;
+/* --------------------------------------------------------------------------
+   Design Tokens
+   -------------------------------------------------------------------------- */
+@layer tokens {
+  :root {
+    /* Palette */
+    --color-white: #ffffff;
+    --color-gray-50: #f5f7fa;
+    --color-gray-100: #e4e7eb;
+    --color-gray-200: #cbd2d9;
+    --color-gray-300: #9aa5b1;
+    --color-gray-400: #7b8794;
+    --color-gray-500: #616e7c;
+    --color-gray-600: #52606d;
+    --color-gray-700: #3e4c59;
+    --color-gray-800: #323f4b;
+    --color-gray-900: #1f2933;
+
+    --color-red-50: #fef2f2;
+    --color-red-200: #fecaca;
+    --color-red-700: #b91c1c;
+
+    /* Semantic colors */
+    --color-bg: var(--color-white);
+    --color-surface: var(--color-white);
+    --color-surface-hover: var(--color-gray-100);
+
+    --color-border: var(--color-gray-200);
+    --color-border-strong: var(--color-gray-300);
+
+    --color-text: var(--color-gray-700);
+    --color-text-heading: var(--color-gray-900);
+    --color-text-strong: var(--color-gray-800);
+    --color-text-muted: var(--color-gray-600);
+    --color-text-subtle: var(--color-gray-500);
+    --color-text-placeholder: var(--color-gray-400);
+    --color-text-disabled: var(--color-gray-300);
+
+    --color-primary: var(--color-gray-900);
+    --color-primary-hover: var(--color-gray-800);
+    --color-primary-active: var(--color-gray-700);
+    --color-primary-text: var(--color-white);
+
+    --color-danger-bg: var(--color-red-50);
+    --color-danger-border: var(--color-red-200);
+    --color-danger-text: var(--color-red-700);
+
+    --color-focus: var(--color-gray-900);
+
+    /* Typography */
+    --font-sans: "Fira Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "Fira Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Spacing & Radii */
+    --space-xs: 0.375rem;
+    --space-sm: 0.625rem;
+    --space-md: 1rem;
+    --space-lg: 1.25rem;
+    --space-xl: 3rem;
+
+    --radius-md: 0.375rem;
+
+    /* Shared form control metrics */
+    --control-font-size: 1.125rem;
+    --control-padding-y: 0.625rem;
+    --control-padding-x: 0.875rem;
+  }
 }
 
-body {
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+/* --------------------------------------------------------------------------
+   Base Elements
+   -------------------------------------------------------------------------- */
+@layer base {
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code, pre, kbd {
+    font-family: var(--font-mono);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: var(--color-text-heading);
+  }
+
+  label {
+    color: var(--color-text-strong);
+  }
+
+  :is(a, button, input, textarea, select):focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
 }
 
-img, picture, video, canvas, svg {
-  display: block;
-  max-width: 100%;
+/* --------------------------------------------------------------------------
+   Reusable Components
+   -------------------------------------------------------------------------- */
+@layer components {
+  .field {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .field-label {
+    font-weight: 600;
+  }
+
+  .input {
+    background-color: var(--color-surface);
+    color: var(--color-text-heading);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    font-size: var(--control-font-size);
+    padding-block: var(--control-padding-y);
+    padding-inline: var(--control-padding-x);
+    transition: border-color 150ms ease;
+  }
+
+  .input::placeholder {
+    color: var(--color-text-placeholder);
+  }
+
+  .input:hover:not(:disabled) {
+    border-color: var(--color-gray-400);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-size: var(--control-font-size);
+    padding-block: var(--control-padding-y);
+    padding-inline: var(--control-padding-x);
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background-color: var(--color-primary);
+    color: var(--color-primary-text);
+    border-color: var(--color-primary);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    background-color: var(--color-primary-active);
+    border-color: var(--color-primary-active);
+  }
+
+  .btn-primary:disabled {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text-disabled);
+    border-color: var(--color-border);
+  }
+
+  .form-error {
+    background-color: var(--color-danger-bg);
+    border: 1px solid var(--color-danger-border);
+    color: var(--color-danger-text);
+    border-radius: var(--radius-md);
+    padding-block: var(--space-sm);
+    padding-inline: var(--control-padding-x);
+    font-size: 0.9375rem;
+  }
 }
 
-input, button, textarea, select {
-  font: inherit;
-}
+/* --------------------------------------------------------------------------
+   Pages
+   -------------------------------------------------------------------------- */
+@layer pages {
+  .login-page {
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: safe center;
+  }
 
-p, h1, h2, h3, h4, h5, h6 {
-  overflow-wrap: break-word;
-}
+  .login-card {
+    width: 100%;
+    max-width: 30rem;
+    padding: var(--space-md);
+  }
 
-ul, ol {
-  padding-left: 0;
-}
-/* end reset */
+  .login-heading {
+    text-align: center;
+    font-size: 1.75rem;
+    font-weight: 600;
+  }
 
-:root {
-  --color-white: #ffffff;
-  --color-gray-50: #f5f7fa;
-  --color-gray-100: #e4e7eb;
-  --color-gray-200: #cbd2d9;
-  --color-gray-300: #9aa5b1;
-  --color-gray-400: #7b8794;
-  --color-gray-500: #616e7c;
-  --color-gray-600: #52606d;
-  --color-gray-700: #3e4c59;
-  --color-gray-800: #323f4b;
-  --color-gray-900: #1f2933;
-
-  --color-bg: var(--color-gray-50);
-  --color-surface: var(--color-white);
-  --color-surface-hover: var(--color-gray-100);
-
-  --color-border: var(--color-gray-200);
-  --color-border-strong: var(--color-gray-300);
-
-  --color-text: var(--color-gray-700);
-  --color-text-heading: var(--color-gray-900);
-  --color-text-strong: var(--color-gray-800);
-  --color-text-muted: var(--color-gray-600);
-  --color-text-subtle: var(--color-gray-500);
-  --color-text-placeholder: var(--color-gray-400);
-  --color-text-disabled: var(--color-gray-300);
-}
-
-body {
-  background-color: var(--color-bg);
-  color: var(--color-text);
-}
-
-h1, h2, h3, h4, h5, h6 {
-  color: var(--color-text-heading);
-}
-
-label {
-  color: var(--color-text-strong);
-}
-
-input {
-  background-color: var(--color-surface);
-  color: var(--color-text-heading);
-  border: 1px solid var(--color-border-strong);
-}
-
-input::placeholder {
-  color: var(--color-text-placeholder);
-}
-
-button {
-  background-color: var(--color-gray-900);
-  color: var(--color-white);
-  border: 1px solid var(--color-gray-900);
-}
-
-button:hover:not(:disabled) {
-  background-color: var(--color-gray-800);
-  border-color: var(--color-gray-800);
-}
-
-button:disabled {
-  background-color: var(--color-surface-hover);
-  color: var(--color-text-disabled);
-  border-color: var(--color-border);
+  .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    margin-top: var(--space-xl);
+  }
 }

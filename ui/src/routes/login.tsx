@@ -55,37 +55,49 @@ function LoginPage() {
   }
 
   return (
-    <main>
-      <h1>Login</h1>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Email
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            autoComplete="email"
-          />
-        </label>
+    <div className="login-page">
+      <main className="login-card">
+        <h1 className="login-heading">Login to AllMyLinks</h1>
+        <form className="login-form" onSubmit={handleSubmit}>
+          <div className="field">
+            <label className="field-label" htmlFor="email">
+              Email
+            </label>
+            <input
+              id="email"
+              className="input"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="you@example.com"
+              autoComplete="email"
+            />
+          </div>
 
-        <label>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            autoComplete="current-password"
-          />
-        </label>
+          <div className="field">
+            <label className="field-label" htmlFor="password">
+              Password
+            </label>
+            <input
+              id="password"
+              className="input"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              placeholder="your secret password"
+              autoComplete="current-password"
+            />
+          </div>
 
-        {error && <p>{error}</p>}
+          {error && <p role="alert" className="form-error">{error}</p>}
 
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Logging in...' : 'Log in'}
-        </button>
-      </form>
-    </main>
+          <button className="btn btn-primary" type="submit" disabled={submitting}>
+            {submitting ? 'Logging in...' : 'Login'}
+          </button>
+        </form>
+      </main>
+    </div>
   )
 }
