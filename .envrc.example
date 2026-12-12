@@ -1,0 +1,2 @@
+export DB_PATH="./app.db"
+export DATABASE_URL="sqlite3://$DB_PATH"
