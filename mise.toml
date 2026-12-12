@@ -1,5 +1,5 @@
 [tools]
-go = "latest"
-sqlc = "latest"
-"go:github.com/golang-migrate/migrate/v4/cmd/migrate" = { version = "latest", tags = "sqlite3", install_env = { CGO_ENABLED = "1" } }
+go = "1.27.4"
+sqlc = "1.31.1"
+"go:github.com/golang-migrate/migrate/v4/cmd/migrate" = { version = "4.20.1", tags = "sqlite3", install_env = { CGO_ENABLED = "1" } }
 hurl = "8.1.0"
