@@ -17,8 +17,9 @@ import (
 )
 
 type config struct {
-	port int
-	env  string
+	port   int
+	env    string
+	dbPath string
 }
 
 type application struct {
@@ -31,20 +32,34 @@ type application struct {
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
-	conn, err := sql.Open("sqlite", "file:./app.db?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=busy_timeout(5000)")
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "./app.db"
+	}
+
+	cfg := config{
+		port:   3000,
+		env:    "dev",
+		dbPath: dbPath,
+	}
+
+	dsn := fmt.Sprintf("file:%s?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=busy_timeout(5000)", cfg.dbPath)
+	conn, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		logger.Error("error opening database", "error", err)
 		os.Exit(1)
 	}
 	defer conn.Close()
 
+	if err := conn.Ping(); err != nil {
+		logger.Error("error connecting to database", "error", err)
+		os.Exit(1)
+	}
+
 	queries := db.New(conn)
 
 	app := &application{
-		config: config{
-			port: 3000,
-			env:  "dev",
-		},
+		config:  cfg,
 		logger:  logger,
 		db:      conn,
 		queries: queries,
