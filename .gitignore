@@ -2,3 +2,4 @@ app.db*
 .envrc
 tmp/
 ui/node_modules/
+coverage.out
