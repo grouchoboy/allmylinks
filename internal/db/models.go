@@ -4,6 +4,13 @@
 
 package db
 
+type Link struct {
+	ID        int64
+	UserID    int64
+	Url       string
+	CreatedAt string
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    int64
