@@ -36,6 +36,7 @@ func (app *application) routes() http.Handler {
 	mux.Handle("GET /api/v1/healthcheck", http.HandlerFunc(app.healthcheckHandler))
 	mux.Handle("POST /api/v1/sessions", http.HandlerFunc(app.createAuthenticationTokenHandler))
 	mux.Handle("GET /api/v1/me", protected.thenFunc(app.meHandler))
+	mux.Handle("GET /api/v1/links", protected.thenFunc(app.listLinksHandler))
 
 	return standard.then(mux)
 }
