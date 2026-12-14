@@ -3,3 +3,4 @@ app.db*
 tmp/
 ui/node_modules/
 coverage.out
+specs/
