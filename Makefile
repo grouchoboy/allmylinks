@@ -2,7 +2,7 @@ DATABASE_URL ?= sqlite3://./app.db
 MIGRATIONS_DIR := migrations
 COVERAGE_FILE := coverage.out
 
-.PHONY: dev test cover cover-html migrate migrate-down migrate-create
+.PHONY: dev test cover cover-html migrate migrate-down migrate-create sqlc
 
 dev:
 	go run .
@@ -26,4 +26,7 @@ migrate-down:
 migrate-create:
 	@test -n "$(name)" || (echo "Usage: make migrate-create name=create_users"; exit 1)
 	migrate create -ext sql -dir "$(MIGRATIONS_DIR)" -seq "$(name)"
+
+sqlc:
+	sqlc generate
 
