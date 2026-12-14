@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"flag"
 	"fmt"
 	"log"
 
@@ -17,8 +18,14 @@ func main() {
 	}
 }
 
-// run creates the default development user in the migrated local database.
 func run() error {
+	flag.Parse()
+	if flag.NArg() != 1 {
+		return fmt.Errorf("email is required")
+	}
+	email := flag.Arg(0)
+	fmt.Println(email)
+
 	conn, err := sql.Open("sqlite", "file:./app.db?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)")
 	if err != nil {
 		return fmt.Errorf("open database: %w", err)
@@ -31,7 +38,7 @@ func run() error {
 	}
 
 	id, err := db.New(conn).CreateUser(context.Background(), db.CreateUserParams{
-		Email:        "manu@example.com",
+		Email:        email,
 		PasswordHash: string(hash),
 	})
 	if err != nil {
