@@ -12,6 +12,8 @@ import (
 )
 
 func TestCreateAuthenticationTokenHandler(t *testing.T) {
+	t.Parallel()
+
 	app := newTestApp(t)
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
 	if err != nil {
@@ -68,6 +70,8 @@ func TestCreateAuthenticationTokenHandler(t *testing.T) {
 }
 
 func TestCreateAuthenticationTokenHandlerUserNotFound(t *testing.T) {
+	t.Parallel()
+
 	app := newTestApp(t)
 	body := strings.NewReader(`{"email":"missing@example.com","password":"secret"}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/sessions", body)
@@ -81,6 +85,8 @@ func TestCreateAuthenticationTokenHandlerUserNotFound(t *testing.T) {
 }
 
 func TestCreateAuthenticationTokenHandlerErrors(t *testing.T) {
+	t.Parallel()
+
 	app := newTestApp(t)
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
 	if err != nil {

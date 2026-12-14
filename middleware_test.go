@@ -10,6 +10,8 @@ import (
 )
 
 func TestAuthenticateMiddleware(t *testing.T) {
+	t.Parallel()
+
 	app := newTestApp(t)
 
 	userID, err := app.queries.CreateUser(t.Context(), db.CreateUserParams{
@@ -53,6 +55,8 @@ func TestAuthenticateMiddleware(t *testing.T) {
 }
 
 func TestAuthenticateMiddlewareNoCookie(t *testing.T) {
+	t.Parallel()
+
 	app := newTestApp(t)
 
 	var called bool
@@ -83,6 +87,8 @@ func TestAuthenticateMiddlewareNoCookie(t *testing.T) {
 }
 
 func TestAuthenticateMiddlewareInvalidAndExpiredToken(t *testing.T) {
+	t.Parallel()
+
 	app := newTestApp(t)
 
 	userID, err := app.queries.CreateUser(t.Context(), db.CreateUserParams{
@@ -153,6 +159,8 @@ func TestAuthenticateMiddlewareInvalidAndExpiredToken(t *testing.T) {
 }
 
 func TestRequireAuthenticatedUserMiddleware(t *testing.T) {
+	t.Parallel()
+
 	app := newTestApp(t)
 
 	var called bool
@@ -179,6 +187,8 @@ func TestRequireAuthenticatedUserMiddleware(t *testing.T) {
 }
 
 func TestRequireAuthenticatedUserMiddlewareAnonymous(t *testing.T) {
+	t.Parallel()
+
 	app := newTestApp(t)
 
 	var called bool

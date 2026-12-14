@@ -7,6 +7,8 @@ import (
 )
 
 func TestValidatorValid(t *testing.T) {
+	t.Parallel()
+
 	v := New()
 	if !v.Valid() {
 		t.Errorf("Valid() = false; want true when there are no errors")
@@ -19,6 +21,8 @@ func TestValidatorValid(t *testing.T) {
 }
 
 func TestValidatorAddError(t *testing.T) {
+	t.Parallel()
+
 	v := New()
 	v.AddError("email", "must be provided")
 
@@ -34,6 +38,8 @@ func TestValidatorAddError(t *testing.T) {
 }
 
 func TestValidatorCheck(t *testing.T) {
+	t.Parallel()
+
 	v := New()
 	v.Check(true, "email", "must be provided")
 	if diff := cmp.Diff(map[string]string{}, v.Errors); diff != "" {
@@ -48,6 +54,8 @@ func TestValidatorCheck(t *testing.T) {
 }
 
 func TestNotBlank(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		value string

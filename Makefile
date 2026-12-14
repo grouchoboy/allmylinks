@@ -1,13 +1,21 @@
 DATABASE_URL ?= sqlite3://./app.db
 MIGRATIONS_DIR := migrations
+COVERAGE_FILE := coverage.out
 
-.PHONY: migrate-up migrate-down migrate-create
+.PHONY: dev test cover cover-html migrate migrate-down migrate-create
 
 dev:
 	go run .
 
 test:
 	go test ./...
+
+cover:
+	go test -coverprofile=$(COVERAGE_FILE) ./...
+	go tool cover -func=$(COVERAGE_FILE)
+
+cover-html: cover
+	go tool cover -html=$(COVERAGE_FILE)
 
 migrate:
 	migrate -path "$(MIGRATIONS_DIR)" -database "$(DATABASE_URL)" up

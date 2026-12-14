@@ -50,6 +50,8 @@ func newTestApp(t *testing.T) *application {
 }
 
 func TestHealthcheckHandler(t *testing.T) {
+	t.Parallel()
+
 	app := &application{}
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/healthcheck", nil)
 	rec := httptest.NewRecorder()
