@@ -22,7 +22,7 @@ func TestAuthenticateMiddleware(t *testing.T) {
 		t.Fatalf("failed to create test user: %v", err)
 	}
 
-	token, err := app.createSessionToken(userID, time.Now().UTC().Add(time.Hour))
+	token, err := app.createSessionToken(t.Context(), userID, time.Now().UTC().Add(time.Hour))
 	if err != nil {
 		t.Fatalf("failed to create session token: %v", err)
 	}
@@ -35,6 +35,7 @@ func TestAuthenticateMiddleware(t *testing.T) {
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	//nolint:gosec // G124: test request cookie, not a Set-Cookie response
 	req.AddCookie(&http.Cookie{Name: "session_token", Value: token})
 	rec := httptest.NewRecorder()
 
@@ -99,7 +100,7 @@ func TestAuthenticateMiddlewareInvalidAndExpiredToken(t *testing.T) {
 		t.Fatalf("failed to create test user: %v", err)
 	}
 
-	expiredToken, err := app.createSessionToken(userID, time.Now().UTC().Add(-time.Hour))
+	expiredToken, err := app.createSessionToken(t.Context(), userID, time.Now().UTC().Add(-time.Hour))
 	if err != nil {
 		t.Fatalf("failed to create expired session token: %v", err)
 	}
@@ -123,6 +124,7 @@ func TestAuthenticateMiddlewareInvalidAndExpiredToken(t *testing.T) {
 			})
 
 			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			//nolint:gosec // G124: test request cookie, not a Set-Cookie response
 			req.AddCookie(&http.Cookie{Name: "session_token", Value: tt.token})
 			rec := httptest.NewRecorder()
 

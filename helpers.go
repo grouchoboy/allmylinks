@@ -30,12 +30,11 @@ func (app *application) writeJSON(w http.ResponseWriter, status int, data envelo
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	w.Write(js)
-
-	return nil
+	_, err = w.Write(js)
+	return err
 }
 
-func (app *application) readJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+func (app *application) readJSON(r *http.Request, dst any) error {
 	err := json.UnmarshalRead(r.Body, dst)
 	if err != nil {
 		var synErr *jsontext.SyntacticError
@@ -74,6 +73,7 @@ func (app *application) logError(r *http.Request, err error) {
 		uri    = r.URL.RequestURI()
 	)
 
+	//nolint:gosec // G706: slog safely escapes structured log fields
 	app.logger.Error(err.Error(), "method", method, "uri", uri)
 }
 

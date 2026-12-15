@@ -3,6 +3,10 @@ sql:
   - engine: "sqlite"
     schema: "migrations"
     queries: "queries"
+    database:
+      uri: "file:vet?mode=memory&cache=shared"
+    rules:
+      - "sqlc/db-prepare"
     gen:
       go:
         package: "db"

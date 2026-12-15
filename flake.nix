@@ -24,6 +24,8 @@
           default = pkgs.mkShell {
             packages = with pkgs; [
               go
+              golangci-lint
+              govulncheck
               sqlc
               go-migrate
               hurl

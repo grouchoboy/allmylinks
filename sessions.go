@@ -26,7 +26,7 @@ func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, 
 		Password string `json:"password"`
 	}
 
-	err := app.readJSON(w, r, &input)
+	err := app.readJSON(r, &input)
 	if err != nil {
 		var badRequestErr *badRequestError
 		switch {
@@ -47,7 +47,7 @@ func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, 
 		return
 	}
 
-	user, err := app.queries.GetUserByEmail(context.Background(), input.Email)
+	user, err := app.queries.GetUserByEmail(r.Context(), input.Email)
 	if err != nil {
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
@@ -70,12 +70,13 @@ func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, 
 	}
 
 	expiresAt := time.Now().UTC().AddDate(1, 0, 0)
-	token, err := app.createSessionToken(user.ID, expiresAt)
+	token, err := app.createSessionToken(r.Context(), user.ID, expiresAt)
 	if err != nil {
 		app.serverErrorResponse(w, r, fmt.Errorf("error creating the session token: %w", err))
 		return
 	}
 
+	//nolint:gosec // G124: Secure is false only in dev for local HTTP
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_token",
 		Value:    token,
@@ -89,7 +90,7 @@ func (app *application) createAuthenticationTokenHandler(w http.ResponseWriter, 
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (app *application) createSessionToken(userID int64, expiresAt time.Time) (string, error) {
+func (app *application) createSessionToken(ctx context.Context, userID int64, expiresAt time.Time) (string, error) {
 	randomBytes := make([]byte, 32)
 	_, err := rand.Read(randomBytes)
 	if err != nil {
@@ -99,7 +100,7 @@ func (app *application) createSessionToken(userID int64, expiresAt time.Time) (s
 	plaintext := base64.RawURLEncoding.EncodeToString(randomBytes)
 	hash := sha256.Sum256([]byte(plaintext))
 
-	err = app.queries.CreateSession(context.Background(), db.CreateSessionParams{
+	err = app.queries.CreateSession(ctx, db.CreateSessionParams{
 		TokenHash: hash[:],
 		UserID:    userID,
 		ExpiresAt: expiresAt.UTC().Format(time.DateTime),

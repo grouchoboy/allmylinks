@@ -8,7 +8,11 @@ sqlc to interact with it. Database migrations use golang-migrate and live in
 ## Commands
 
   - `make dev` - run the development server on port 3000.
-  - `make test` - run the tests 
+  - `make test` - run the tests.
+  - `make lint` - run `golangci-lint` and `sqlc vet`.
+  - `make check` - run `fmt-check`, `lint`, and `go test -race ./...` (agents
+    should run `make check` before finishing Go changes).
+  - `make vuln` - run `govulncheck ./...` to check for known vulnerabilities.
 
 ## Guidelines
 

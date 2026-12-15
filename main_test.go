@@ -23,7 +23,9 @@ func newTestApp(t *testing.T) *application {
 	}
 	conn.SetMaxOpenConns(1)
 	t.Cleanup(func() {
-		conn.Close()
+		if err := conn.Close(); err != nil {
+			t.Errorf("failed to close test database: %v", err)
+		}
 	})
 
 	migrations, err := filepath.Glob("migrations/*.up.sql")
@@ -33,6 +35,7 @@ func newTestApp(t *testing.T) *application {
 	sort.Strings(migrations)
 
 	for _, path := range migrations {
+		//nolint:gosec // G304: path comes from a fixed migrations glob in test setup
 		sqlBytes, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("failed to read migration %s: %v", path, err)

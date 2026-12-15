@@ -11,11 +11,11 @@ func newChain(mws ...func(http.Handler) http.Handler) middlewareChain {
 	return mws
 }
 
-func (c middlewareChain) append(mws ...func(http.Handler) http.Handler) middlewareChain {
-	out := make(middlewareChain, 0, len(c)+len(mws))
-	out = append(out, c...)
-	return append(out, mws...)
-}
+// func (c middlewareChain) append(mws ...func(http.Handler) http.Handler) middlewareChain {
+// 	out := make(middlewareChain, 0, len(c)+len(mws))
+// 	out = append(out, c...)
+// 	return append(out, mws...)
+// }
 
 func (c middlewareChain) then(h http.Handler) http.Handler {
 	for _, m := range slices.Backward(c) {

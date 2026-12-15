@@ -49,7 +49,9 @@ func main() {
 		logger.Error("error opening database", "error", err)
 		os.Exit(1)
 	}
-	defer conn.Close()
+	defer func() {
+		_ = conn.Close()
+	}()
 
 	if err := conn.Ping(); err != nil {
 		logger.Error("error connecting to database", "error", err)

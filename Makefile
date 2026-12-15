@@ -2,7 +2,7 @@ DATABASE_URL ?= sqlite3://./app.db
 MIGRATIONS_DIR := migrations
 COVERAGE_FILE := coverage.out
 
-.PHONY: dev test cover cover-html migrate migrate-down migrate-create sqlc
+.PHONY: dev test cover cover-html migrate migrate-down migrate-create sqlc fmt-check lint vuln check
 
 dev:
 	go run .
@@ -29,4 +29,22 @@ migrate-create:
 
 sqlc:
 	sqlc generate
+
+fmt-check:
+	@unformatted=$$(find . -name '*.go' -not -path './internal/db/*' -not -path './ui/*' -exec gofmt -l {} +); \
+	if [ -n "$$unformatted" ]; then \
+		echo "Unformatted files:"; \
+		echo "$$unformatted"; \
+		exit 1; \
+	fi
+
+lint:
+	golangci-lint run ./...
+	sqlc vet
+
+vuln:
+	govulncheck ./...
+
+check: fmt-check lint
+	go test -race ./...
 

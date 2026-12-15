@@ -38,12 +38,13 @@ func TestListLinksHandlerAuthenticated(t *testing.T) {
 		t.Fatalf("failed to create test user: %v", err)
 	}
 
-	token, err := app.createSessionToken(userID, time.Now().UTC().Add(time.Hour))
+	token, err := app.createSessionToken(t.Context(), userID, time.Now().UTC().Add(time.Hour))
 	if err != nil {
 		t.Fatalf("failed to create session token: %v", err)
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/links", nil)
+	//nolint:gosec // G124: test request cookie, not a Set-Cookie response
 	req.AddCookie(&http.Cookie{Name: "session_token", Value: token})
 	rec := httptest.NewRecorder()
 

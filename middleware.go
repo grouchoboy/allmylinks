@@ -26,6 +26,7 @@ func (app *application) authenticate(next http.Handler) http.Handler {
 		if err != nil {
 			switch {
 			case errors.Is(err, sql.ErrNoRows):
+				//nolint:gosec // G124: Secure is false only in dev for local HTTP
 				http.SetCookie(w, &http.Cookie{
 					Name:     "session_token",
 					Value:    "",
