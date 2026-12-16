@@ -46,7 +46,7 @@ function LoginPage() {
         return
       }
 
-      navigate({ to: '/me' })
+      navigate({ to: '/' })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Network error')
     } finally {
