@@ -56,7 +56,7 @@ func (app *application) routes() http.Handler {
 	mux.Handle("/api/", http.NotFoundHandler())
 	mux.Handle("/", uiHandler(distFS))
 
-	return mux
+	return newChain(app.recoverPanic).then(mux)
 }
 
 func uiHandler(fsys fs.FS) http.Handler {

@@ -1,11 +1,14 @@
 package main
 
 import (
+	"encoding/json/v2"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
 	"grouchoboy.com/aml/internal/db"
 )
 
@@ -216,4 +219,104 @@ func TestRequireAuthenticatedUserMiddlewareAnonymous(t *testing.T) {
 	if got := rec.Header().Get("Content-Type"); got != "application/json" {
 		t.Errorf("Content-Type = %q; want %q", got, "application/json")
 	}
+}
+
+func TestRecoverPanicMiddlewareNormal(t *testing.T) {
+	t.Parallel()
+
+	app := newTestApp(t)
+
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+
+	app.recoverPanic(next).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("status code = %d; want %d", rec.Code, http.StatusOK)
+	}
+	if diff := cmp.Diff("ok", rec.Body.String()); diff != "" {
+		t.Errorf("body mismatch (-want +got):\n%s", diff)
+	}
+	if got := rec.Header().Get("Connection"); got == "close" {
+		t.Errorf("Connection header = %q; want not %q", got, "close")
+	}
+}
+
+func TestRecoverPanicMiddlewarePanics(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		panicVal any
+	}{
+		{name: "string panic", panicVal: "something went wrong"},
+		{name: "error panic", panicVal: errors.New("boom")},
+		{name: "int panic", panicVal: 42},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			app := newTestApp(t)
+
+			next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				panic(tt.panicVal)
+			})
+
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			rec := httptest.NewRecorder()
+
+			app.recoverPanic(next).ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusInternalServerError {
+				t.Errorf("status code = %d; want %d", rec.Code, http.StatusInternalServerError)
+			}
+			if got := rec.Header().Get("Connection"); got != "close" {
+				t.Errorf("Connection header = %q; want %q", got, "close")
+			}
+			if got := rec.Header().Get("Content-Type"); got != "application/json" {
+				t.Errorf("Content-Type = %q; want %q", got, "application/json")
+			}
+
+			var body struct {
+				Error string `json:"error"`
+			}
+			if err := json.UnmarshalRead(rec.Body, &body); err != nil {
+				t.Fatalf("failed to decode JSON response: %v", err)
+			}
+			if body.Error == "" {
+				t.Error("expected non-empty error field in JSON response")
+			}
+		})
+	}
+}
+
+func TestRecoverPanicMiddlewareErrAbortHandler(t *testing.T) {
+	t.Parallel()
+
+	app := newTestApp(t)
+
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		panic(http.ErrAbortHandler)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+
+	defer func() {
+		pv := recover()
+		err, ok := pv.(error)
+		if !ok || !errors.Is(err, http.ErrAbortHandler) {
+			t.Fatalf("recovered = %v; want %v", pv, http.ErrAbortHandler)
+		}
+	}()
+
+	app.recoverPanic(next).ServeHTTP(rec, req)
+	t.Fatal("expected panic to propagate")
 }
