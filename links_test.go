@@ -1,7 +1,7 @@
 package main
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -60,7 +60,7 @@ func TestListLinksHandlerAuthenticated(t *testing.T) {
 	var got struct {
 		Links []any `json:"links"`
 	}
-	if err := json.NewDecoder(rec.Body).Decode(&got); err != nil {
+	if err := json.UnmarshalRead(rec.Body, &got); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
 
@@ -143,7 +143,7 @@ func TestListLinksHandlerReturnsOrderedUserLinks(t *testing.T) {
 	var got struct {
 		Links []map[string]any `json:"links"`
 	}
-	if err := json.NewDecoder(rec.Body).Decode(&got); err != nil {
+	if err := json.UnmarshalRead(rec.Body, &got); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
 
