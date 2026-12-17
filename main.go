@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -27,6 +28,7 @@ type application struct {
 	logger  *slog.Logger
 	db      *sql.DB
 	queries *db.Queries
+	uiFS    fs.FS
 }
 
 func main() {
